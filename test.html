@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中文系人格测试</title>
+    <style>
+        /* 样式设计：黑白极简书卷风 */
+        :root {
+            --bg-color: #f4f4f4;
+            --paper-white: #ffffff;
+            --ink-black: #1a1a1a;
+            --gray-text: #888888;
+            --border-color: #dcdcdc;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--ink-black);
+            font-family: "Noto Serif SC", "Source Han Serif CN", "STSong", "SimSun", serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* 书本主容器，加入 3D 透视 */
+        #book-wrapper {
+            width: 90%;
+            max-width: 550px;
+            background-color: var(--paper-white);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            padding: 60px 40px;
+            min-height: 520px;
+            border-radius: 2px;
+            display: flex;
+            flex-direction: column;
+            perspective: 1500px; /* 3D 透视视距 */
+        }
+
+        /* 模拟书脊线 */
+        #book-wrapper::before {
+            content: "";
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, var(--border-color), transparent);
+            z-index: 20;
+        }
+
+        /* 页面基础样式 */
+        .page {
+            display: none;
+            width: 100%;
+            height: 100%;
+            animation: pageFadeIn 0.5s ease-out;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes pageFadeIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* 3D 翻书动画类 */
+        .temp-turn-page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 60px 40px;
+            box-sizing: border-box;
+            background-color: var(--paper-white);
+            transform-origin: left center;
+            animation: turnLeft 0.6s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
+            z-index: 10;
+            border-radius: 2px;
+        }
+
+        @keyframes turnLeft {
+            0% { transform: rotateY(0deg); opacity: 1; }
+            100% { transform: rotateY(-90deg); opacity: 0; }
+        }
+
+        /* 标题排版 */
+        h1 {
+            font-size: 30px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 50px;
+            letter-spacing: 5px;
+            border-bottom: 1.5px solid var(--ink-black);
+            padding-bottom: 15px;
+        }
+
+        .question-text {
+            font-size: 19px;
+            line-height: 1.8;
+            margin-bottom: 40px;
+            text-align: justify;
+            min-height: 110px;
+        }
+
+        /* 按钮设计：极简线条 */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid var(--ink-black);
+            color: var(--ink-black);
+            padding: 12px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            background-color: var(--ink-black);
+            color: var(--paper-white);
+        }
+
+        /* 结果展示区 */
+        .result-role {
+            font-size: 34px;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+            letter-spacing: 2px;
+        }
+
+        .disclaimer {
+            font-size: 12px;
+            color: var(--gray-text);
+            text-align: center;
+            margin: 5px 0 30px 0;
+        }
+
+        .result-desc {
+            font-size: 16px;
+            line-height: 2.1;
+            text-align: justify;
+            padding: 25px;
+            background-color: #fbfbfb;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 40px;
+        }
+
+        /* 底部版权 */
+        .footer {
+            margin-top: auto;
+            padding-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #777;
+            border-top: 1px dashed #ddd;
+        }
+
+        .progress {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="book-wrapper">
+    <div id="page-start" class="page active">
+        <h1>中文系人格测试</h1>
+        <p class="question-text" style="text-align: center; margin-top: 60px;">
+            翻开这页纸，<br>凭借你的直觉做出选择。
+        </p>
+        <div class="btn-group" style="margin-top: 60px;">
+            <button class="btn" onclick="initGame()">开始测试</button>
+        </div>
+    </div>
+
+    <div id="page-quiz" class="page">
+        <div class="progress" id="quiz-progress">壹 / 拾陆</div>
+        <div class="question-text" id="quiz-question">加载中...</div>
+        <div class="btn-group" id="quiz-options"></div>
+    </div>
+
+    <div id="page-result" class="page">
+        <h1 style="border:none; margin-bottom:0;">你的图鉴</h1>
+        <div class="result-role" id="res-title">加载中...</div>
+        <div class="disclaimer">测试仅供娱乐，请勿较真</div>
+        <div class="result-desc" id="res-desc">加载中...</div>
+        <div class="btn-group">
+            <button class="btn" onclick="location.reload()">重新翻阅</button>
+        </div>
+    </div>
+
+    <div class="footer" id="footer">本测试由 @下雨不倒霉 @小陈别困 制作</div>
+</div>
+
+<script>
+    // --- 题库数据 ---
+    const rawQuestions = [
+        { id: 1, text: "看电影或者电视剧的时候，比起分析剧情，我更容易被画面里的气氛牵动。", dim: "EA", reverse: false },
+        { id: 2, text: "在观看比赛的时候，我往往会根据个人喜好希望某一方获胜，即使场上没有我一贯支持的队伍也是如此。", dim: "EA", reverse: false },
+        { id: 3, text: "我倾向于相信，世界上最深刻的真理往往是靠“感悟”得来的，而不是靠科学实验证明出来的。", dim: "EA", reverse: false },
+        { id: 4, text: "走进一家咖啡厅，它的装修氛围比饮品或菜单更能吸引和留住我。", dim: "EA", reverse: false },
+        { id: 5, text: "在一篇论文中用到的任何材料，如果不能翻找到它的最初出处或原始记录，我都会觉得心里不踏实。", dim: "OI", reverse: false },
+        { id: 6, text: "我很享受在图书馆的旧书堆里翻找线索、通过证据拼凑真相的过程。", dim: "OI", reverse: false },
+        { id: 7, text: "面对一个残缺的故事，我更希望考证它原本的样子，而不是发挥想象力去把它补全。", dim: "OI", reverse: false },
+        { id: 8, text: "如果听到一个惊世骇俗的新观点，我会考虑这个观点背后的引文和参考资料是否可靠。", dim: "OI", reverse: false },
+        { id: 9, text: "如果要挑选家具，我希望去中古市场里淘那些被时光打磨了几百年的旧物，我觉得它们更具有灵魂。", dim: "PN", reverse: false },
+        { id: 10, text: "比起参与当下流行的活动，我更愿意投入那些需要长期习得、有明确规矩传统的爱好（如书法、戏曲、茶道等）。", dim: "PN", reverse: false },
+        { id: 11, text: "在交流的时候，如果要表示 None of your business，我更倾向于用“与你无关”而不是“雨女无瓜”。", dim: "PN", reverse: false },
+        { id: 12, text: "我认为艺术的最高境界应该在过去的经典中寻找，现代的东西往往过于浮躁。", dim: "PN", reverse: false },
+        { id: 13, text: "在表达深刻感受时，我认为那种“只可意会不可言传”的朦胧感，比精确的定义更高级。", dim: "CF", reverse: false },
+        { id: 14, text: "我在表达观点时，更习惯用比喻、故事或情境来解释意思，而不是直接给出定义、前提和推论。", dim: "CF", reverse: false },
+        { id: 15, text: "我非常推崇那种像机械一样严密、环环相扣的思维导图或理论框架。", dim: "CF", reverse: true }, 
+        { id: 16, text: "比起欣赏一株脚边的奇异花朵，我更喜欢观察风如何将种子吹向各地。", dim: "CF", reverse: false }
+    ];
+
+    // --- 结果数据 ---
+    const personalities = {
+        "EOPC": { name: "【红楼提灯人】", desc: "你在故纸堆里寻找前朝的月光，一字一句皆是执念。作为最纯粹的古典主义者，你坚信“字字看来皆是血”，在历史的废墟中温柔地拾起每一块残破的拼图，只为拼凑出古人真实的悲欢。" },
+        "EOPF": { name: "【丝路吟游者】", desc: "你带着东方的残卷，踏上大航海的帆船。在古老的异域神话与楚辞的交相辉映中，你四处收集跨越山海的遥远回音，试图在不同的文明源头，寻找人类最初的同一种乡愁。" },
+        "EONC": { name: "【市井拾荒客】", desc: "你在当下的烟火气与时代的眼泪里做田野调查。别人眼中的一地鸡毛，是你珍视的文本。每一个胡同里的碎语、每一段被遗忘的市井传说，都是你拼凑当代精神现场的珍贵标本。" },
+        "EONF": { name: "【赛博人类学家】", desc: "你游走在 ACG 文化与现实的边界，在弹幕、梗图与废土废墟中寻找人类情感的锚点。你用最严谨的态度考据着数字时代的“清明上河图”，是虚拟世界里最温柔的观测者。" },
+        "EIPC": { name: "【庄蝶筑梦师】", desc: "考据的死板枯燥困不住你，你用“气韵”和“风骨”为自己建了一座乌托邦。你不在乎文本的绝对真伪，只在乎那跨越千年、心意相通的魏晋风度，擅长在留白处补全最美的幻境。" },
+        "EIPF": { name: "【神话炼金术士】", desc: "你手持精神分析的罗盘，去解构古老的《山海经》。在你的魔法阵里，全世界的古典神话都在同一片潜意识的深海里暗流涌动，你总能用不可思议的配方，萃取出令人惊叹的璀璨文明。" },
+        "EINC": { name: "【野生造物主】", desc: "你深谙网络文学的爽点与痛点，在键盘上呼风唤雨。你不在乎什么经典门槛与学院派规矩，只相信文字能在这个时代掀起最直接的情绪狂欢，你就是属于这片土壤的剧情主宰。" },
+        "EINF": { name: "【媒介通灵者】", desc: "麦克卢汉是你的先知，本雅明是你的向导。你拥有极其敏锐的神经，在信息流的碎片与机械复制的时代里，轻易捕捉到当代人的异化与救赎，你是数字网络中最有引力的漩涡。" },
+        "AOPC": { name: "【太学守藏史】", desc: "甲骨金文、音韵训诂是你眼中永恒的真理。你手持洛阳铲，用最严密的考证剔除一切感性的杂质。你不相信眼泪，只相信确凿的证据，致力于还原中华文明最底层的代码。" },
+        "AOPF": { name: "【巴别塔破译者】", desc: "你在古汉语与印欧语系的词根中，寻找着千丝万缕的联系。历史对你来说不是故事，而是一张庞大且精密的语系演化地图，你立志要拼凑出人类语言崩塌前的那张完整图纸。" },
+        "AONC": { name: "【语料库判官】", desc: "你用统计学和词频来审视当下的一切。在别人感叹时代变迁时，你无情地爬取网络数据，冷静地导出对现代汉语变体与流行语的分析，一切虚伪在你的数据前都无所遁形。" },
+        "AONF": { name: "【跨服转码器】", desc: "你游走在多元文化和跨界圈层中，精通各种外来语和深奥的西方理论的演变机制。你能瞬间拆解不同语境下的逻辑冲突，是一台没有感情但极其高效的人类交流翻译引擎。" },
+        "AIPC": { name: "【文心雕龙匠】", desc: "你试图用极其周密、甚至带有数学美感的逻辑，去重新推演中国传统诗学的结构。你擅长给不可言说的美学制定法则。在“气韵生动”的浪漫表象下，你看到的是一套精密咬合的齿轮。" },
+        "AIPF": { name: "【结构大祭司】", desc: "你高举结构主义与形式主义的权杖，解剖一切古典文本。你坚信不管古今中外，一切文学现象不过是深层结构的必然排列组合。你抽离了情感，却触碰到了更冰冷宏大的真理。" },
+        "AINC": { name: "【局内观察者】", desc: "你带着网络民族志的敏锐，深潜于中文互联网的文化褶皱里。理论是你的望远镜，你的眼睛始终扎根于这片土壤，作为在场者看透那些只有局内人才懂的底牌。" },
+        "AINF": { name: "【深网架构师】", desc: "你在赛博空间里建立规则，用算法、开放世界逻辑去透视未来的文化走向。文学对你而言，是一场可以被无限计算和推演的生存游戏，你掌握着通向下一个时代媒介变革的源代码。" }
+    };
+
+    // --- 运行逻辑 ---
+    let shuffledQuestions = [];
+    let currentIndex = 0;
+    const numToChinese = ["", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖", "拾", "拾壹", "拾贰", "拾叁", "拾肆", "拾伍", "拾陆"];
+
+    // 游戏初始化：洗牌算法
+    function initGame() {
+        shuffledQuestions = JSON.parse(JSON.stringify(rawQuestions)); // 深拷贝
+        for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+        }
+        
+        document.getElementById('page-start').classList.remove('active');
+        document.getElementById('page-quiz').classList.add('active');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = shuffledQuestions[currentIndex];
+        document.getElementById('quiz-progress').innerText = `${numToChinese[currentIndex + 1]} / 拾陆`;
+        document.getElementById('quiz-question').innerText = q.text;
+
+        const optionsArea = document.getElementById('quiz-options');
+        optionsArea.innerHTML = '';
+        const labels = ["非常认同", "比较认同", "中立", "比较不认同", "非常不认同"];
+        const values = [5, 4, 3, 2, 1];
+
+        labels.forEach((label, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = label;
+            btn.onclick = () => handleOptionClick(values[i]);
+            optionsArea.appendChild(btn);
+        });
+    }
+
+    function handleOptionClick(val) {
+        // 记录答案到打乱后的数组中
+        shuffledQuestions[currentIndex].userAnswer = val;
+
+        // --- 核心：3D翻页动效 ---
+        const wrapper = document.getElementById('book-wrapper');
+        const quizPage = document.getElementById('page-quiz');
+        
+        // 1. 克隆当前页面（只包含题目内容和进度）
+        const oldContent = quizPage.innerHTML;
+        const tempPage = document.createElement('div');
+        tempPage.className = 'temp-turn-page';
+        tempPage.innerHTML = oldContent;
+        wrapper.appendChild(tempPage);
+
+        // 2. 推进题目索引
+        currentIndex++;
+
+        // 3. 渲染下一题（在底层瞬间替换）
+        if (currentIndex < shuffledQuestions.length) {
+            renderQuestion();
+        }
+
+        // 4. 动画结束后移除克隆页面，或进入结果页
+        setTimeout(() => {
+            tempPage.remove();
+            if (currentIndex >= shuffledQuestions.length) {
+                calculateResult();
+            }
+        }, 600); // 对应CSS中的 0.6s 动画时间
+    }
+
+    function calculateResult() {
+        // 1. 特殊判定：全中立
+        if (shuffledQuestions.every(q => q.userAnswer === 3)) {
+            showFinal("【添乱者】", "如果您不是选择困难症的话，您是完全不做题对吗？");
+            return;
+        }
+
+        // 2. 维度计分
+        let scores = { E:0, A:0, O:0, I:0, P:0, N:0, C:0, F:0 };
+
+        shuffledQuestions.forEach((q) => {
+            const val = q.userAnswer;
+            const char1 = q.dim[0]; 
+            const char2 = q.dim[1]; 
+
+            // 特殊逻辑：Q15 认同加F，不认同加C
+            if (q.id === 15) {
+                scores.F += val;
+                scores.C += (6 - val);
+            } else {
+                scores[char1] += val;
+                scores[char2] += (6 - val);
+            }
+        });
+
+        // 3. 结果合成
+        let code = "";
+        code += (scores.E >= scores.A) ? "E" : "A";
+        code += (scores.O >= scores.I) ? "O" : "I";
+        code += (scores.P >= scores.N) ? "P" : "N";
+        code += (scores.C >= scores.F) ? "C" : "F";
+
+        const res = personalities[code];
+        showFinal(res.name, res.desc);
+    }
+
+    function showFinal(title, desc) {
+        document.getElementById('page-quiz').classList.remove('active');
+        document.getElementById('res-title').innerText = title;
+        document.getElementById('res-desc').innerText = desc;
+        document.getElementById('page-result').classList.add('active');
+    }
+</script>
+
+</body>
+</html>
